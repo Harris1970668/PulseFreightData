@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PFD App — Freight Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #080808;
+    --surface: #111111;
+    --surface2: #181818;
+    --surface3: #1f1f1f;
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.18);
+    --white: #ffffff;
+    --amber: #F5A623;
+    --amber-dim: rgba(245,166,35,0.1);
+    --green: #00E676;
+    --green-dim: rgba(0,230,118,0.1);
+    --red: #FF3D3D;
+    --red-dim: rgba(255,61,61,0.1);
+    --muted: rgba(255,255,255,0.4);
+    --sidebar-w: 240px;
+  }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+  }
+
+  .sidebar-logo {
+    padding: 1.5rem 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 1.4rem;
+    color: var(--white);
+    letter-spacing: -0.02em;
+    display: block;
+  }
+
+  .logo-mark span { color: var(--amber); }
+
+  .logo-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .sidebar-section {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 1.25rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--white);
+    cursor: pointer;
+    transition: background 0.15s;
+    border-left: 2px solid transparent;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  .nav-item:hover { background: var(--surface2); opacity: 1; }
+  .nav-item.active {
+    background: var(--amber-dim);
+    border-left-color: var(--amber);
+    color: var(--white);
+    opacity: 1;
+  }
+
+  .nav-icon {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    width: 16px;
+    text-align: center;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--amber);
+    color: var(--black);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 2px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .user-avatar {
+    width: 30px; height: 30px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,166,35,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+
+  .user-name {
+    font-size: 0.8rem;
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .user-plan {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--amber);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,8,8,0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .topbar-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--white);
+    letter-spacing: -0.01em;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--green);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse-dot 1.5s infinite;
+  }
+
+  .topbar-btn {
+    background: var(--amber);
+    color: var(--black);
+    border: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.2rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .topbar-btn:hover { background: #ffc44d; }
+
+  /* CONTENT */
+  .content { padding: 1.75rem 2rem; }
+
+  /* METRIC STRIP */
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .metric-box {
+    background: var(--surface);
+    padding: 1.2rem 1.5rem;
+  }
+
+  .metric-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .metric-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 2rem;
+    color: var(--white);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .metric-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    margin-top: 0.2rem;
+  }
+
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+  .delta-neutral { color: var(--muted); }
+
+  /* TWO-COL LAYOUT */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 1.5rem;
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--white);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .panel-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* LANE TABLE */
+  .lane-table { width: 100%; border-collapse: collapse; }
+
+  .lane-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.65rem 1.25rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .lane-table td {
+    padding: 0.85rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--white);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lane-table tr:last-child td { border-bottom: none; }
+
+  .lane-table tr:hover td { background: var(--surface2); }
+
+  .lane-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--white);
+    letter-spacing: 0.02em;
+  }
+
+  .lane-broker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .rate-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--white);
+  }
+
+  .rate-change {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    margin-top: 2px;
+  }
+
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  .status-pill {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .pill-up { background: var(--green-dim); color: var(--green); }
+  .pill-down { background: var(--red-dim); color: var(--red); }
+  .pill-alert { background: var(--amber-dim); color: var(--amber); }
+  .pill-stable { background: rgba(255,255,255,0.06); color: var(--muted); }
+
+  /* ALERT FEED */
+  .alert-list { display: flex; flex-direction: column; }
+
+  .alert-item {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    transition: background 0.15s;
+  }
+
+  .alert-item:last-child { border-bottom: none; }
+  .alert-item:hover { background: var(--surface2); }
+
+  .alert-icon {
+    width: 28px; height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    border-radius: 2px;
+    margin-top: 2px;
+  }
+
+  .icon-port { background: var(--amber-dim); color: var(--amber); }
+  .icon-rate { background: var(--green-dim); color: var(--green); }
+  .icon-warn { background: var(--red-dim); color: var(--red); }
+
+  .alert-body { flex: 1; }
+
+  .alert-title {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--white);
+    line-height: 1.4;
+  }
+
+  .alert-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+  }
+
+  /* PORT STATUS PANEL */
+  .port-status-list { display: flex; flex-direction: column; }
+
+  .port-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .port-row:last-child { border-bottom: none; }
+  .port-row:hover { background: var(--surface2); }
+
+  .port-indicator {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .ind-green { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse-dot 2s infinite; }
+  .ind-amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse-dot 1s infinite; }
+  .ind-red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+  .port-name-col {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .port-status-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pst-clear { color: var(--green); }
+  .pst-alert { color: var(--amber); }
+  .pst-closed { color: var(--red); }
+
+  /* ADD MONITOR FORM */
+  .add-form {
+    padding: 1.25rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .add-input {
+    flex: 1;
+    background: var(--black);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .add-input::placeholder { color: var(--muted); }
+  .add-input:focus { border-color: var(--amber); }
+
+  .add-btn {
+    background: var(--amber);
+    color: var(--black);
+    border: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+
+  .add-btn:hover { background: #ffc44d; }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-mark"><span>P</span>ulse<span>FreightData</span></span>
+    <span class="logo-sub">PFD Intelligence Platform</span>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Monitor</div>
+    <div class="nav-item active">
+      <span class="nav-icon">▣</span> Dashboard
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">⇄</span> Lane Rates
+      <span class="nav-badge">5</span>
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">⚓</span> Port Status
+      <span class="nav-badge">1</span>
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">⛽</span> Fuel Surcharges
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Intelligence</div>
+    <div class="nav-item">
+      <span class="nav-icon">◎</span> Alert History
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">↗</span> Rate Trends
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">≡</span> Broker Watch
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Account</div>
+    <div class="nav-item">
+      <span class="nav-icon">⚙</span> Settings
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">$</span> Billing
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">DJ</div>
+      <div>
+        <div class="user-name">PulseNetworkHoldings</div>
+        <div class="user-plan">Agency Plan</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title">Freight Intelligence Dashboard</div>
+    <div class="topbar-right">
+      <div class="live-indicator">
+        <div class="live-dot"></div>
+        Engine Live
+      </div>
+      <button class="topbar-btn">+ Add Monitor</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- METRICS -->
+    <div class="metric-strip">
+      <div class="metric-box">
+        <div class="metric-label">URLs Monitored</div>
+        <div class="metric-val">12</div>
+        <div class="metric-delta delta-neutral">of 25 available</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Alerts Today</div>
+        <div class="metric-val">7</div>
+        <div class="metric-delta delta-up">↑ 3 rate increases</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Top Lane Rate</div>
+        <div class="metric-val">$4.15</div>
+        <div class="metric-delta delta-up">↑ +$0.27 — SAV→ATL</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Port Alerts</div>
+        <div class="metric-val">1</div>
+        <div class="metric-delta delta-down">Long Beach — active advisory</div>
+      </div>
+    </div>
+
+    <!-- TWO COL -->
+    <div class="two-col">
+
+      <!-- LANE MONITOR TABLE -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Lane Rate Monitor</div>
+          <div class="panel-meta">Updated 4 min ago</div>
+        </div>
+        <table class="lane-table">
+          <thead>
+            <tr>
+              <th>Lane</th>
+              <th>Rate / Mile</th>
+              <th>24h Change</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="lane-name">Houston → Chicago</div>
+                <div class="lane-broker">DAT · Dry Van</div>
+              </td>
+              <td><div class="rate-val">$3.42</div><div class="rate-change up">↑ +$0.18</div></td>
+              <td><span class="status-pill pill-up">Rising</span></td>
+              <td><span class="status-pill pill-up">Run It</span></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="lane-name">Savannah → Atlanta</div>
+                <div class="lane-broker">Truckstop · Reefer</div>
+              </td>
+              <td><div class="rate-val">$4.15</div><div class="rate-change up">↑ +$0.27</div></td>
+              <td><span class="status-pill pill-up">Rising</span></td>
+              <td><span class="status-pill pill-up">Run It</span></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="lane-name">LA → Phoenix</div>
+                <div class="lane-broker">DAT · Dry Van</div>
+              </td>
+              <td><div class="rate-val">$2.87</div><div class="rate-change down">↓ -$0.11</div></td>
+              <td><span class="status-pill pill-down">Dropping</span></td>
+              <td><span class="status-pill pill-alert">Watch</span></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="lane-name">Miami → Atlanta</div>
+                <div class="lane-broker">DAT · Flatbed</div>
+              </td>
+              <td><div class="rate-val">$2.44</div><div class="rate-change down">↓ -$0.08</div></td>
+              <td><span class="status-pill pill-down">Dropping</span></td>
+              <td><span class="status-pill pill-down">Skip</span></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="lane-name">Dallas → Denver</div>
+                <div class="lane-broker">Truckstop · Dry Van</div>
+              </td>
+              <td><div class="rate-val">$3.18</div><div class="rate-change">— $0.00</div></td>
+              <td><span class="status-pill pill-stable">Stable</span></td>
+              <td><span class="status-pill pill-stable">Neutral</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="add-form">
+          <input class="add-input" type="text" placeholder="Paste broker URL or load board lane to monitor...">
+          <button class="add-btn">+ Add Lane</button>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <!-- ALERT FEED -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Live Alerts</div>
+            <div class="panel-meta">Today</div>
+          </div>
+          <div class="alert-list">
+            <div class="alert-item">
+              <div class="alert-icon icon-port">PORT</div>
+              <div class="alert-body">
+                <div class="alert-title">Long Beach Terminal B — congestion advisory issued</div>
+                <div class="alert-detail">Gate delays expected · 2h ago · portlb.com</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon icon-rate">RATE</div>
+              <div class="alert-body">
+                <div class="alert-title">SAV→ATL reefer rate spiked +$0.27/mi above 30-day avg</div>
+                <div class="alert-detail">Truckstop.com · 4h ago · above your floor</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon icon-rate">RATE</div>
+              <div class="alert-body">
+                <div class="alert-title">HOU→CHI rate up +$0.18/mi — broker posted new high</div>
+                <div class="alert-detail">DAT.com · 6h ago · 7-day high</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon icon-warn">FSC</div>
+              <div class="alert-body">
+                <div class="alert-title">Coyote Logistics fuel surcharge table updated</div>
+                <div class="alert-detail">New FSC rate: 28.4% · effective Monday</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PORT STATUS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Port Status</div>
+            <div class="panel-meta">BTS + Authority data</div>
+          </div>
+          <div class="port-status-list">
+            <div class="port-row">
+              <div class="port-indicator ind-amber"></div>
+              <div class="port-name-col">Port of Long Beach</div>
+              <div class="port-status-text pst-alert">Advisory</div>
+            </div>
+            <div class="port-row">
+              <div class="port-indicator ind-green"></div>
+              <div class="port-name-col">Port of Los Angeles</div>
+              <div class="port-status-text pst-clear">Clear</div>
+            </div>
+            <div class="port-row">
+              <div class="port-indicator ind-green"></div>
+              <div class="port-name-col">Port Houston</div>
+              <div class="port-status-text pst-clear">Clear</div>
+            </div>
+            <div class="port-row">
+              <div class="port-indicator ind-green"></div>
+              <div class="port-name-col">Port of Savannah</div>
+              <div class="port-status-text pst-clear">Clear</div>
+            </div>
+            <div class="port-row">
+              <div class="port-indicator ind-green"></div>
+              <div class="port-name-col">Ports of Virginia</div>
+              <div class="port-status-text pst-clear">Clear</div>
+            </div>
+            <div class="port-row">
+              <div class="port-indicator ind-green"></div>
+              <div class="port-name-col">Port of NY/NJ</div>
+              <div class="port-status-text pst-clear">Clear</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Fuel Surcharge Tracker</div>
+          <div class="panel-meta">Major brokers</div>
+        </div>
+        <table class="lane-table">
+          <thead>
+            <tr>
+              <th>Broker</th>
+              <th>Current FSC</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:500">Coyote Logistics</td>
+              <td><span class="rate-val" style="font-size:1rem">28.4%</span></td>
+              <td><span class="rate-change up">↑ +1.2%</span></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500">Echo Global</td>
+              <td><span class="rate-val" style="font-size:1rem">27.8%</span></td>
+              <td><span class="rate-change">— No change</span></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500">CH Robinson</td>
+              <td><span class="rate-val" style="font-size:1rem">29.1%</span></td>
+              <td><span class="rate-change down">↓ -0.5%</span></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500">EIA National Avg</td>
+              <td><span class="rate-val" style="font-size:1rem">$3.61/gal</span></td>
+              <td><span class="rate-change up">↑ +$0.04</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">PFD Intelligence Summary</div>
+          <div class="panel-meta">Claude AI · Generated now</div>
+        </div>
+        <div style="padding:1.25rem">
+          <div style="font-size:0.85rem;color:#ffffff;line-height:1.75;font-weight:300;">
+            Three lanes are currently paying above your 30-day average. The Savannah→Atlanta reefer corridor is at its highest rate in 7 days — prioritize that run if you have a driver available. Avoid Miami→Atlanta dry van until rates recover above $2.60. Long Beach has an active terminal advisory — route away from Terminal B until further notice. Coyote updated their FSC table Monday — recalculate net pay on any Coyote loads this week.
+          </div>
+          <div style="margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);letter-spacing:0.08em">
+            GENERATED BY CLAUDE AI · PULSENETWORKHOLDINGS LLC · NOT FINANCIAL ADVICE
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+</body>
+</html>

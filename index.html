@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseFreightData — Real-Time Freight Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #080808;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.18);
+    --white: #ffffff;
+    --amber: #F5A623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --green: #00E676;
+    --red: #FF3D3D;
+    --muted: rgba(255,255,255,0.45);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* GRID TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 3rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,8,8,0.92);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    text-decoration: none;
+  }
+
+  .nav-logo .pfd {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    color: var(--white);
+    letter-spacing: -0.02em;
+  }
+
+  .nav-logo .pulse-accent {
+    color: var(--amber);
+  }
+
+  .nav-logo .tagline-small {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-left: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--white);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+
+  .nav-links a:hover { opacity: 1; }
+
+  .nav-cta {
+    background: var(--amber) !important;
+    color: var(--black) !important;
+    padding: 0.45rem 1.2rem !important;
+    opacity: 1 !important;
+    font-weight: 700 !important;
+    font-family: 'Barlow Condensed', sans-serif !important;
+    font-size: 0.95rem !important;
+    letter-spacing: 0.08em !important;
+    transition: background 0.2s !important;
+  }
+
+  .nav-cta:hover { background: #ffc44d !important; }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 3rem 5rem;
+    overflow: hidden;
+  }
+
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.2s forwards;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 32px;
+    height: 1px;
+    background: var(--amber);
+  }
+
+  .hero-headline {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    max-width: 900px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.35s forwards;
+  }
+
+  .hero-headline .line-amber { color: var(--amber); }
+
+  .hero-sub {
+    margin-top: 2rem;
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: var(--white);
+    max-width: 560px;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.5s forwards;
+  }
+
+  .hero-actions {
+    margin-top: 2.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.65s forwards;
+  }
+
+  .btn-primary {
+    background: var(--amber);
+    color: var(--black);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.85rem 2.2rem;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-primary:hover { background: #ffc44d; transform: translateY(-1px); }
+
+  .btn-secondary {
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.85rem 2.2rem;
+    border: 1px solid var(--border-bright);
+    text-decoration: none;
+    display: inline-block;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--white); background: rgba(255,255,255,0.04); }
+
+  /* LIVE TICKER */
+  .ticker-wrap {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    padding: 0.7rem 0;
+  }
+
+  .ticker {
+    display: flex;
+    gap: 4rem;
+    animation: ticker 30s linear infinite;
+    white-space: nowrap;
+  }
+
+  .ticker-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--white);
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .ticker-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-up { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-down { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .dot-alert { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .val-up { color: var(--green); }
+  .val-down { color: var(--red); }
+  .val-alert { color: var(--amber); }
+
+  /* STATS BAR */
+  .stats-bar {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-cell {
+    padding: 2.5rem 2rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-cell:last-child { border-right: none; }
+
+  .stat-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 3.2rem;
+    color: var(--white);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .stat-num span { color: var(--amber); }
+
+  .stat-label {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--white);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 500;
+  }
+
+  /* SECTION */
+  section {
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-inner {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .section-label::before {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--amber);
+  }
+
+  .section-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    margin-bottom: 1rem;
+  }
+
+  .section-body {
+    font-size: 1rem;
+    font-weight: 300;
+    color: var(--white);
+    max-width: 520px;
+    line-height: 1.75;
+  }
+
+  /* WHO IT'S FOR */
+  .users-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .user-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.25s;
+  }
+
+  .user-card:hover { border-color: var(--amber); }
+
+  .user-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--amber);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+
+  .user-card:hover::before { transform: scaleX(1); }
+
+  .user-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 0.75rem;
+  }
+
+  .user-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.6rem;
+    color: var(--white);
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  .user-desc {
+    font-size: 0.9rem;
+    color: var(--white);
+    line-height: 1.65;
+    margin-bottom: 1.25rem;
+    font-weight: 300;
+  }
+
+  .user-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .user-features li {
+    font-size: 0.85rem;
+    color: var(--white);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-weight: 400;
+  }
+
+  .user-features li::before {
+    content: '→';
+    color: var(--amber);
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .user-price {
+    margin-top: 1.5rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 2rem;
+    color: var(--white);
+    letter-spacing: -0.02em;
+  }
+
+  .user-price span {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--white);
+    opacity: 0.6;
+  }
+
+  /* PORT MONITOR FEATURE */
+  .port-section {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .port-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .port-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .port-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--white);
+    letter-spacing: 0.05em;
+    transition: border-color 0.2s;
+  }
+
+  .port-item:hover { border-color: var(--amber); }
+
+  .port-status { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .status-live { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse-dot 2s infinite; }
+  .status-alert { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse-dot 1s infinite; }
+
+  /* PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: 3rem;
+  }
+
+  .price-card {
+    background: var(--black);
+    padding: 2.5rem 2rem;
+    position: relative;
+  }
+
+  .price-card.featured {
+    background: var(--surface);
+  }
+
+  .price-card.featured::before {
+    content: 'MOST POPULAR';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%) translateY(-50%);
+    background: var(--amber);
+    color: var(--black);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    padding: 0.25rem 0.85rem;
+    white-space: nowrap;
+  }
+
+  .price-tier {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 0.5rem;
+  }
+
+  .price-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--white);
+    margin-bottom: 0.25rem;
+  }
+
+  .price-amount {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 3.5rem;
+    color: var(--white);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 1rem 0 0.25rem;
+  }
+
+  .price-amount sup {
+    font-size: 1.5rem;
+    vertical-align: super;
+    font-weight: 700;
+  }
+
+  .price-per {
+    font-size: 0.8rem;
+    color: var(--white);
+    opacity: 0.5;
+    margin-bottom: 1.5rem;
+  }
+
+  .price-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 2rem;
+  }
+
+  .price-features li {
+    font-size: 0.85rem;
+    color: var(--white);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    line-height: 1.4;
+  }
+
+  .price-features li::before {
+    content: '✓';
+    color: var(--amber);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .price-btn {
+    display: block;
+    text-align: center;
+    padding: 0.75rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid var(--border-bright);
+    color: var(--white);
+    transition: all 0.2s;
+  }
+
+  .price-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .price-btn.primary-btn { background: var(--amber); border-color: var(--amber); color: var(--black); }
+  .price-btn.primary-btn:hover { background: #ffc44d; border-color: #ffc44d; color: var(--black); }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .footer-logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 1.3rem;
+    color: var(--white);
+    letter-spacing: -0.01em;
+  }
+
+  .footer-logo span { color: var(--amber); }
+
+  .footer-copy {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--white);
+    opacity: 0.35;
+    letter-spacing: 0.05em;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+  }
+
+  .footer-links a {
+    font-size: 0.8rem;
+    color: var(--white);
+    opacity: 0.5;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+
+  .footer-links a:hover { opacity: 1; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ALERT BADGE */
+  .alert-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,166,35,0.3);
+    padding: 0.3rem 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+    margin-bottom: 1rem;
+  }
+
+  .alert-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: pulse-dot 1s infinite;
+  }
+
+  /* DIVIDER */
+  .rule {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <span class="pfd"><span class="pulse-accent">P</span>FD</span>
+    <span class="tagline-small">PulseFreightData.com</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#who">Who It's For</a></li>
+    <li><a href="#ports">Port Monitor</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="app.html" class="nav-cta">Enter App</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">PulseFreightData — Real-Time Freight Intelligence</div>
+  <h1 class="hero-headline">
+    KNOW THE<br>
+    RATES.<br>
+    <span class="line-amber">OWN THE</span><br>
+    ROAD.
+  </h1>
+  <p class="hero-sub">
+    AI-powered freight rate monitoring for independent drivers and dispatch agents. Watch load board rates, port congestion, fuel surcharges, and lane pricing — 24/7, fully automated. Get alerted the moment something moves.
+  </p>
+  <div class="hero-actions">
+    <a href="app.html" class="btn-primary">Start Monitoring</a>
+    <a href="#pricing" class="btn-secondary">See Pricing</a>
+  </div>
+</section>
+
+<!-- LIVE TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>DAT Houston→Chicago <span class="val-up">$3.42/mi ↑ +0.18</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Port of Houston — Gate hours modified Tuesday <span class="val-alert">ALERT</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-down"></span>LA→Phoenix lane <span class="val-down">$2.87/mi ↓ -0.11</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>Savannah→Atlanta <span class="val-up">$4.15/mi ↑ +0.27</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Port LA — Congestion advisory issued <span class="val-alert">ALERT</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>EIA Diesel Avg <span class="val-up">$3.61/gal</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-down"></span>Miami→Atlanta <span class="val-down">$2.44/mi ↓ -0.08</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Long Beach Terminal B — Dwell fee update <span class="val-alert">NEW FEE</span></div>
+    <!-- duplicate for seamless loop -->
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>DAT Houston→Chicago <span class="val-up">$3.42/mi ↑ +0.18</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Port of Houston — Gate hours modified Tuesday <span class="val-alert">ALERT</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-down"></span>LA→Phoenix lane <span class="val-down">$2.87/mi ↓ -0.11</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>Savannah→Atlanta <span class="val-up">$4.15/mi ↑ +0.27</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Port LA — Congestion advisory issued <span class="val-alert">ALERT</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-up"></span>EIA Diesel Avg <span class="val-up">$3.61/gal</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-down"></span>Miami→Atlanta <span class="val-down">$2.44/mi ↓ -0.08</span></div>
+    <div class="ticker-item"><span class="ticker-dot dot-alert"></span>Long Beach Terminal B — Dwell fee update <span class="val-alert">NEW FEE</span></div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-cell">
+    <div class="stat-num">3.5<span>M</span></div>
+    <div class="stat-label">Owner-Operators in the US</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">15<span>+</span></div>
+    <div class="stat-label">Major ports monitored live</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">24<span>/7</span></div>
+    <div class="stat-label">Automated intelligence engine</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">$0</div>
+    <div class="stat-label">Manual checking required</div>
+  </div>
+</div>
+
+<!-- WHO IT'S FOR -->
+<section id="who">
+  <div class="section-inner">
+    <div class="section-label">Who PFD Serves</div>
+    <h2 class="section-title">BUILT FOR THE<br>PEOPLE MOVING FREIGHT</h2>
+    <p class="section-body">Two user types. One engine. Different intelligence, priced for how you work.</p>
+    <div class="users-grid">
+      <div class="user-card">
+        <div class="user-type">// User Type 01</div>
+        <div class="user-title">Independent Driver</div>
+        <div class="user-desc">You run your own rig. Every load decision is a business decision. PFD tells you which lanes are paying above average right now — so you stop guessing and start rolling smart.</div>
+        <ul class="user-features">
+          <li>Watch your top 5 preferred lanes for rate shifts</li>
+          <li>Get alerted when a lane beats your floor rate</li>
+          <li>Port congestion alerts before you head to the terminal</li>
+          <li>Fuel surcharge changes calculated into your net pay</li>
+          <li>Plain-English alerts — no logistics jargon</li>
+        </ul>
+        <div class="user-price">$29 <span>/ month</span></div>
+      </div>
+      <div class="user-card">
+        <div class="user-type">// User Type 02</div>
+        <div class="user-title">Dispatch Agent</div>
+        <div class="user-desc">You manage multiple drivers and negotiate with brokers daily. PFD gives you the market intelligence to never get lowballed again — across every lane, every port, every surcharge update.</div>
+        <ul class="user-features">
+          <li>Monitor 10–25 competitor URLs and broker rate pages</li>
+          <li>AI summary of every pricing change — emailed instantly</li>
+          <li>30–90 day rate history with trend charts</li>
+          <li>Port advisory monitoring across 15+ major terminals</li>
+          <li>Fuel surcharge table updates from major brokers</li>
+        </ul>
+        <div class="user-price">$79 <span>/ month</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- PORT MONITOR -->
+<section id="ports" class="port-section">
+  <div class="port-grid">
+    <div>
+      <div class="section-label">Port Intelligence</div>
+      <h2 class="section-title">WE WATCH<br>THE PORTS<br>THAT MOVE<br>YOUR FREIGHT</h2>
+      <p class="section-body">Real-time monitoring of the US commercial ports that matter most — congestion advisories, gate hour changes, dwell fee updates, and terminal closures. Pulled from official port authority sources and BTS government data.</p>
+      <div style="margin-top:1.5rem">
+        <div class="alert-badge">Live port data — updated continuously</div>
+      </div>
+    </div>
+    <div>
+      <div class="port-list">
+        <div class="port-item"><span class="port-status status-live"></span>Port of Los Angeles</div>
+        <div class="port-item"><span class="port-status status-alert"></span>Port of Long Beach</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port Houston</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of Savannah</div>
+        <div class="port-item"><span class="port-status status-live"></span>Ports of Virginia</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of Charleston</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of Baltimore</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of Seattle/Tacoma</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of NY/NJ</div>
+        <div class="port-item"><span class="port-status status-live"></span>Port of Oakland</div>
+        <div class="port-item"><span class="port-status status-live"></span>BTS Freight Indicators</div>
+        <div class="port-item"><span class="port-status status-live"></span>FMCSA Border Crossings</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-inner">
+    <div class="section-label">Pricing</div>
+    <h2 class="section-title">ONE RECOVERED LOAD<br>PAYS FOR A YEAR</h2>
+    <p class="section-body">No contracts. Cancel anytime. Every plan includes the port monitoring feature.</p>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-tier">// Plan 01</div>
+        <div class="price-name">Driver Solo</div>
+        <p style="font-size:0.85rem;color:#ffffff;opacity:0.6;margin-bottom:0.5rem;font-weight:300;">Independent owner-operators</p>
+        <div class="price-amount"><sup>$</sup>29</div>
+        <div class="price-per">per month</div>
+        <ul class="price-features">
+          <li>5 lane rate monitors</li>
+          <li>Port alerts — all 12 terminals</li>
+          <li>Daily email digest</li>
+          <li>Fuel surcharge tracker</li>
+          <li>30-day rate history</li>
+        </ul>
+        <a href="app.html" class="price-btn">Start Free Trial</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-tier">// Plan 02</div>
+        <div class="price-name">Dispatcher Pro</div>
+        <p style="font-size:0.85rem;color:#ffffff;opacity:0.6;margin-bottom:0.5rem;font-weight:300;">Dispatch agencies, fleet managers</p>
+        <div class="price-amount"><sup>$</sup>79</div>
+        <div class="price-per">per month</div>
+        <ul class="price-features">
+          <li>25 URLs monitored</li>
+          <li>Port alerts — all 12 terminals</li>
+          <li>Real-time email + SMS alerts</li>
+          <li>AI change summary per alert</li>
+          <li>90-day history with charts</li>
+          <li>Competitor dispatch fee tracking</li>
+        </ul>
+        <a href="app.html" class="price-btn primary-btn">Start Free Trial</a>
+      </div>
+      <div class="price-card">
+        <div class="price-tier">// Plan 03</div>
+        <div class="price-name">Agency</div>
+        <p style="font-size:0.85rem;color:#ffffff;opacity:0.6;margin-bottom:0.5rem;font-weight:300;">Multi-driver operations</p>
+        <div class="price-amount"><sup>$</sup>129</div>
+        <div class="price-per">per month</div>
+        <ul class="price-features">
+          <li>Unlimited URL monitors</li>
+          <li>Port alerts — all 12 terminals</li>
+          <li>Multi-driver dashboard</li>
+          <li>White-label alert emails</li>
+          <li>Full rate history + export</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="app.html" class="price-btn">Start Free Trial</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo"><span>Pulse</span>FreightData</div>
+  <ul class="footer-links">
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Terms</a></li>
+    <li><a href="#">Support</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 PulseNetworkHoldings LLC · All rights reserved</div>
+</footer>
+
+</body>
+</html>
